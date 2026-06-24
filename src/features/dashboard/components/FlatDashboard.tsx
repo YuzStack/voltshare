@@ -9,7 +9,9 @@ import {
   IoPulseOutline,
   IoPieChartOutline,
   IoTrendingUpOutline,
+  IoPowerOutline,
 } from 'react-icons/io5';
+import { useToggleRelay } from '../hooks/useToggleRelay';
 
 import { useFlats } from '../hooks/useFlats';
 import { useTelemetry } from '../hooks/useTelemetry';
@@ -18,6 +20,8 @@ export default function FlatDashboard() {
   const { id } = useParams<{ id: string }>();
   const { data: flats } = useFlats();
   const { latestLog, isLoading } = useTelemetry(id || '');
+
+  const toggleRelayMutation = useToggleRelay();
 
   const currentFlat = flats?.find(f => f.id === id);
 
@@ -104,6 +108,52 @@ export default function FlatDashboard() {
         <p className='text-text-muted text-sm'>
           Real-time parameters streamed directly from PZEM-004T core sensor
         </p>
+      </div>
+
+      {/* Administrative Grid Control Relay Switch */}
+      <div
+        className={`mb-8 flex flex-col justify-between gap-4 rounded-2xl border p-5 transition-colors sm:flex-row sm:items-center ${
+          currentFlat.relay_status
+            ? 'border-emerald-200 bg-emerald-50/40'
+            : 'border-red-200 bg-red-50/40'
+        }`}
+      >
+        <div>
+          <h3 className='text-md text-text-main flex items-center gap-2 font-bold'>
+            <IoPowerOutline
+              className={
+                currentFlat.relay_status ? 'text-brand-success' : 'text-red-500'
+              }
+            />
+            Remote Breakpoint Controller
+          </h3>
+          <p className='text-text-muted mt-0.5 text-xs'>
+            {currentFlat.relay_status
+              ? 'The physical contactor relay is currently energized, delivering load capacity.'
+              : 'The physical relay contactor has been opened. Grid power output killed.'}
+          </p>
+        </div>
+
+        <button
+          disabled={toggleRelayMutation.isPending}
+          onClick={() =>
+            toggleRelayMutation.mutate({
+              flatId: currentFlat.id,
+              currentStatus: currentFlat.relay_status,
+            })
+          }
+          className={`cursor-pointer rounded-xl border px-5 py-2.5 text-sm font-bold tracking-wide shadow-xs transition-all active:scale-98 disabled:opacity-50 ${
+            currentFlat.relay_status
+              ? 'border-red-600 bg-red-500 text-white hover:bg-red-600'
+              : 'bg-brand-success border-emerald-600 text-white hover:bg-emerald-600'
+          }`}
+        >
+          {toggleRelayMutation.isPending
+            ? 'Processing command...'
+            : currentFlat.relay_status
+              ? 'Disconnect Grid Power'
+              : 'Restore Grid Power'}
+        </button>
       </div>
 
       {/* Grid Platform Splitting */}

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '../lib/supabase';
-import type { Flat } from '../types/telemetry';
+import { supabase } from '../../../lib/supabase';
+import type { Flat } from '../../../types/telemetry';
 
 export function useFlats() {
   return useQuery<Flat[]>({
