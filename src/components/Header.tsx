@@ -1,21 +1,8 @@
-import { Link, useLocation } from 'react-router';
-import {
-  IoFlash,
-  IoSettingsOutline,
-  IoGridOutline,
-  IoLogOutOutline,
-} from 'react-icons/io5';
-
-import { supabase } from '../lib/supabase';
+import { Link } from 'react-router';
+import { IoFlash, IoRadioOutline, IoAlertCircleOutline } from 'react-icons/io5';
+import { USE_MOCK_HARDWARE } from '../config/hardware';
 
 export default function Header() {
-  const location = useLocation();
-  const isSettingsPage = location.pathname === '/settings';
-
-  const handleSignOut = async () => {
-    await supabase.auth.signOut();
-  };
-
   return (
     <header className='border-border-subtle bg-surface border-b px-6 py-4 shadow-xs md:px-12'>
       <div className='mx-auto flex max-w-7xl items-center justify-between gap-4'>
@@ -27,40 +14,25 @@ export default function Header() {
             <h1 className='text-text-main text-lg leading-tight font-bold tracking-tight'>
               VoltShare
             </h1>
-            <p className='text-text-muted hidden text-[11px] sm:block'>
-              Smart Multi-Tenant Energy Overview Platform
+            <p className='text-text-muted hidden text-xs font-medium tracking-wide sm:block'>
+              An IoT-Based Smart Sub-Metering System for Multi-Flat Solar
+              Powered Buildings
             </p>
           </div>
         </Link>
 
-        <nav className='flex items-center gap-2'>
-          {isSettingsPage ? (
-            <Link
-              to='/'
-              className='bg-bg-app border-border-subtle text-text-main flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold shadow-xs transition-all hover:bg-slate-100'
-            >
-              <IoGridOutline className='text-brand-primary text-sm' />
-              Dashboard
-            </Link>
-          ) : (
-            <Link
-              to='/settings'
-              className='bg-bg-app border-border-subtle text-text-main flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold shadow-xs transition-all hover:bg-slate-100'
-            >
-              <IoSettingsOutline className='text-text-muted text-sm' />
-              Settings
-            </Link>
-          )}
-
-          {/* Secure Sign Out Button Action */}
-          <button
-            onClick={handleSignOut}
-            className='flex cursor-pointer items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-600 shadow-xs transition-all hover:bg-red-100'
-          >
-            <IoLogOutOutline className='text-sm' />
-            Exit
-          </button>
-        </nav>
+        {/* Dynamic Connection Status Tag */}
+        {USE_MOCK_HARDWARE ? (
+          <div className='inline-flex animate-pulse items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-600'>
+            <IoAlertCircleOutline className='text-sm' /> Demo Mode (Simulated
+            Data)
+          </div>
+        ) : (
+          <div className='text-brand-success inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold'>
+            <IoRadioOutline className='animate-spin text-sm' /> Connected Live
+            to Meters
+          </div>
+        )}
       </div>
     </header>
   );

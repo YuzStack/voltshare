@@ -9,160 +9,156 @@ import {
   IoPulseOutline,
   IoPieChartOutline,
   IoTrendingUpOutline,
-  IoPowerOutline,
+  IoAlertCircleOutline,
 } from 'react-icons/io5';
-import { useToggleRelay } from '../hooks/useToggleRelay';
-
-import { useFlats } from '../hooks/useFlats';
-import { useTelemetry } from '../hooks/useTelemetry';
+import { useHardwareTelemetry } from '../hooks/useHardwareTelemetry';
+import { FLAT_NODES, USE_MOCK_HARDWARE } from '../../../config/hardware';
 
 export default function FlatDashboard() {
   const { id } = useParams<{ id: string }>();
-  const { data: flats } = useFlats();
-  const { latestLog, isLoading } = useTelemetry(id || '');
 
-  const toggleRelayMutation = useToggleRelay();
+  const currentFlat = FLAT_NODES.find(f => f.id === id);
+  const { data: metrics, isLoading, error } = useHardwareTelemetry(id || '');
 
-  const currentFlat = flats?.find(f => f.id === id);
-
-  if (isLoading || !currentFlat) {
+  if (!currentFlat) {
     return (
-      <div className='flex min-h-[50vh] items-center justify-center'>
-        <p className='text-text-muted animate-pulse font-medium'>
-          Connecting live telemetry socket...
+      <div className='flex min-h-[50vh] flex-col items-center justify-center text-center'>
+        <IoAlertCircleOutline className='mb-2 text-4xl text-red-500' />
+        <h3 className='text-text-main font-bold'>Flat Not Found</h3>
+        <Link
+          to='/'
+          className='text-brand-primary mt-2 text-sm font-medium hover:underline'
+        >
+          Back to Dashboard Overview
+        </Link>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className='flex min-h-[50vh] flex-col items-center justify-center space-y-2'>
+        <div className='border-brand-primary h-8 w-8 animate-spin rounded-full border-4 border-t-transparent'></div>
+        <p className='text-text-muted text-sm font-medium'>
+          Reading meter stats...
         </p>
       </div>
     );
   }
 
-  const energyConsumed = latestLog?.energy_consumed_kwh || 0;
-  const totalAllocated = currentFlat.allocated_credit_kwh;
-  const remainingCredit = Math.max(0, totalAllocated - energyConsumed);
+  if (error || !metrics) {
+    return (
+      <div className='space-y-4'>
+        <Link
+          to='/'
+          className='text-text-muted hover:text-brand-primary flex items-center gap-2 text-sm font-medium transition-colors'
+        >
+          <IoArrowBack /> Back to Overview
+        </Link>
+        <div className='flex flex-col items-center justify-center rounded-2xl border border-red-200 bg-red-50/50 p-8 text-center'>
+          <IoAlertCircleOutline className='mb-2 text-3xl text-red-500' />
+          <h3 className='text-text-main font-bold'>
+            {currentFlat.flat_name} Connection Offline
+          </h3>
+          <p className='text-text-muted mt-1 max-w-sm text-xs'>
+            Unable to reach the meter. Please ensure you are connected to the
+            sub-meter Wi-Fi network.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
+  // Handle Power Factor metrics simply
+  const pfValue = Math.min(1, Math.max(0, metrics.power_factor));
+  const pfPercentage = (pfValue * 100).toFixed(0);
   const chartData = [
+    { name: 'Used Power Efficiency', value: pfValue, color: '#10b981' },
     {
-      name: 'Consumed Energy',
-      value: parseFloat(energyConsumed.toFixed(2)),
-      color: '#0ea5e9',
-    }, // sky-500
-    {
-      name: 'Remaining Credit',
-      value: parseFloat(remainingCredit.toFixed(2)),
-      color: '#10b981',
-    }, // emerald-500
+      name: 'Unused Energy Loss',
+      value: parseFloat((1 - pfValue).toFixed(2)),
+      color: '#e2e8f0',
+    },
   ];
 
-  const metrics = [
+  // Friendly landlord labels instead of engineer terminology
+  const operationalIndexes = [
     {
-      label: 'Voltage',
-      value: `${latestLog?.voltage ?? 0} V`,
+      label: 'Voltage (Line Health)',
+      value: `${metrics.voltage.toFixed(1)} V`,
       icon: <IoSpeedometerOutline className='text-lg text-amber-500' />,
     },
     {
-      label: 'Current',
-      value: `${latestLog?.current ?? 0} A`,
+      label: 'Current (Electricity Flow)',
+      value: `${metrics.current.toFixed(3)} A`,
       icon: <IoWaterOutline className='text-lg text-blue-500' />,
     },
     {
-      label: 'Active Power',
-      value: `${latestLog?.power ?? 0} W`,
+      label: 'Live Power Load',
+      value: `${metrics.power.toFixed(1)} W`,
       icon: <IoFlashOutline className='text-lg text-red-500' />,
     },
     {
-      label: 'Power Factor',
-      value: `${latestLog?.power_factor ?? 0}`,
+      label: 'Power Efficiency Rating',
+      value: `${metrics.power_factor.toFixed(2)}`,
       icon: <IoPieChartOutline className='text-lg text-purple-500' />,
     },
     {
-      label: 'Frequency',
-      value: `${latestLog?.frequency ?? 0} Hz`,
+      label: 'Line Frequency',
+      value: `${metrics.frequency.toFixed(1)} Hz`,
       icon: <IoPulseOutline className='text-lg text-pink-500' />,
     },
     {
-      label: 'Total Accumulated',
-      value: `${energyConsumed.toFixed(2)} kWh`,
+      label: 'Total Energy Used',
+      value: `${metrics.energy_kwh.toFixed(4)} kWh`,
       icon: <IoTrendingUpOutline className='text-lg text-emerald-500' />,
     },
   ];
 
   return (
     <div className='space-y-8'>
-      {/* Navigation Top Bar */}
-      <div className='flex items-center justify-between'>
+      <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
         <Link
           to='/'
           className='text-text-muted hover:text-brand-primary flex items-center gap-2 text-sm font-medium transition-colors'
         >
-          <IoArrowBack /> Back to System Overview
+          <IoArrowBack /> Back to Dashboard Overview
         </Link>
-        <div className='text-brand-success flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold'>
-          <IoRadioOutline className='animate-spin text-sm' /> Live Streaming
-          Active
+
+        <div
+          className={`inline-flex items-center gap-2 self-start rounded-full px-3 py-1.5 text-xs font-semibold ${
+            USE_MOCK_HARDWARE
+              ? 'border border-amber-200 bg-amber-50 text-amber-600'
+              : 'text-brand-success border border-emerald-200 bg-emerald-50'
+          }`}
+        >
+          <IoRadioOutline
+            className={`text-sm ${!USE_MOCK_HARDWARE && 'animate-spin'}`}
+          />
+          {USE_MOCK_HARDWARE ? 'Viewing Demo Stream' : 'Live Reading Active'}
         </div>
       </div>
 
       <div>
-        <h2 className='text-text-main text-3xl font-extrabold tracking-tight'>
-          {currentFlat.flat_name} Nodes
+        <h2 className='text-text-main text-3xl font-black tracking-tight'>
+          {currentFlat.flat_name} Energy Report
         </h2>
         <p className='text-text-muted text-sm'>
-          Real-time parameters streamed directly from PZEM-004T core sensor
+          Detailed real-time stats collected directly from this flat's solar
+          sub-meter node.
         </p>
       </div>
 
-      {/* Administrative Grid Control Relay Switch */}
-      <div
-        className={`mb-8 flex flex-col justify-between gap-4 rounded-2xl border p-5 transition-colors sm:flex-row sm:items-center ${
-          currentFlat.relay_status
-            ? 'border-emerald-200 bg-emerald-50/40'
-            : 'border-red-200 bg-red-50/40'
-        }`}
-      >
-        <div>
-          <h3 className='text-md text-text-main flex items-center gap-2 font-bold'>
-            <IoPowerOutline
-              className={
-                currentFlat.relay_status ? 'text-brand-success' : 'text-red-500'
-              }
-            />
-            Remote Breakpoint Controller
-          </h3>
-          <p className='text-text-muted mt-0.5 text-xs'>
-            {currentFlat.relay_status
-              ? 'The physical contactor relay is currently energized, delivering load capacity.'
-              : 'The physical relay contactor has been opened. Grid power output killed.'}
-          </p>
-        </div>
-
-        <button
-          disabled={toggleRelayMutation.isPending}
-          onClick={() =>
-            toggleRelayMutation.mutate({
-              flatId: currentFlat.id,
-              currentStatus: currentFlat.relay_status,
-            })
-          }
-          className={`cursor-pointer rounded-xl border px-5 py-2.5 text-sm font-bold tracking-wide shadow-xs transition-all active:scale-98 disabled:opacity-50 ${
-            currentFlat.relay_status
-              ? 'border-red-600 bg-red-500 text-white hover:bg-red-600'
-              : 'bg-brand-success border-emerald-600 text-white hover:bg-emerald-600'
-          }`}
-        >
-          {toggleRelayMutation.isPending
-            ? 'Processing command...'
-            : currentFlat.relay_status
-              ? 'Disconnect Grid Power'
-              : 'Restore Grid Power'}
-        </button>
-      </div>
-
-      {/* Grid Platform Splitting */}
       <div className='grid gap-8 lg:grid-cols-3'>
-        {/* Metric Chart Card Container */}
-        <div className='border-border-subtle bg-surface flex min-h-90 flex-col items-center justify-center rounded-2xl border p-6 shadow-sm'>
-          <h3 className='text-md text-text-main mb-2 self-start font-bold'>
-            Credit Matrix Ratio
+        {/* Simplified Power Factor Efficiency Card */}
+        <div className='border-border-subtle bg-surface flex flex-col items-center justify-center rounded-2xl border p-6 shadow-xs'>
+          <h3 className='text-md text-text-main mb-1 self-start font-bold'>
+            Electricity Efficiency Score
           </h3>
+          <p className='text-text-muted mb-6 self-start text-xs'>
+            Shows how effectively this flat's appliances use the solar grid
+            system.
+          </p>
 
           <div className='relative flex h-56 w-full items-center justify-center'>
             <ResponsiveContainer width='100%' height='100%'>
@@ -171,9 +167,9 @@ export default function FlatDashboard() {
                   data={chartData}
                   cx='50%'
                   cy='50%'
-                  innerRadius={68}
-                  outerRadius={88}
-                  paddingAngle={4}
+                  innerRadius={64}
+                  outerRadius={80}
+                  paddingAngle={3}
                   dataKey='value'
                 >
                   {chartData.map((entry, index) => (
@@ -186,55 +182,52 @@ export default function FlatDashboard() {
                     borderRadius: '12px',
                     border: '1px solid #e2e8f0',
                     color: '#0f172a',
-                    boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.05)',
                   }}
                 />
               </PieChart>
             </ResponsiveContainer>
 
-            {/* Inner Ring Data Text */}
             <div className='absolute text-center'>
               <p className='text-text-muted text-[10px] font-bold tracking-wider uppercase'>
-                Remaining
+                Efficiency
               </p>
-              <p className='text-brand-success my-0.5 font-mono text-3xl font-extrabold'>
-                {remainingCredit.toFixed(1)}
+              <p className='text-brand-success my-0.5 font-mono text-3xl font-black'>
+                {pfValue.toFixed(2)}
               </p>
               <p className='text-text-muted text-[11px] font-medium'>
-                of {totalAllocated} kWh
+                {pfPercentage}% Stable Usage
               </p>
             </div>
           </div>
 
-          {/* Color Key Map Legends */}
-          <div className='border-border-subtle mt-2 flex w-full flex-col gap-2 border-t pt-4 text-xs'>
+          <div className='border-border-subtle mt-4 flex w-full flex-col gap-2.5 border-t pt-4 font-sans text-xs'>
             <div className='flex items-center justify-between'>
               <div className='text-text-muted flex items-center gap-2'>
                 <span className='bg-brand-success block h-2.5 w-2.5 rounded-full' />
-                Remaining Credit Balance
+                Productive Energy Power
               </div>
               <span className='text-text-main font-mono font-bold'>
-                {remainingCredit.toFixed(2)} kWh
+                {(pfValue * metrics.power).toFixed(1)} W
               </span>
             </div>
             <div className='flex items-center justify-between'>
               <div className='text-text-muted flex items-center gap-2'>
-                <span className='bg-brand-primary block h-2.5 w-2.5 rounded-full' />
-                Consumed Energy Accumulation
+                <span className='block h-2.5 w-2.5 rounded-full bg-slate-200' />
+                Line Resistance Draw
               </div>
-              <span className='text-text-main font-mono font-bold'>
-                {energyConsumed.toFixed(2)} kWh
+              <span className='text-text-muted font-mono font-medium'>
+                {((1 - pfValue) * metrics.power).toFixed(1)} VAR
               </span>
             </div>
           </div>
         </div>
 
-        {/* Telemetry Index Parameter Matrices */}
+        {/* Meters Stats Cards Grid */}
         <div className='grid grid-cols-2 gap-4 sm:grid-cols-3 lg:col-span-2'>
-          {metrics.map((metric, i) => (
+          {operationalIndexes.map((metric, i) => (
             <div
               key={i}
-              className='border-border-subtle bg-surface flex flex-col justify-between rounded-2xl border p-5 shadow-xs transition-shadow hover:shadow-sm'
+              className='border-border-subtle bg-surface flex flex-col justify-between rounded-2xl border p-5 shadow-xs transition-all duration-200 hover:shadow-md'
             >
               <div className='text-text-muted flex items-center gap-2 text-xs font-bold tracking-wider uppercase'>
                 {metric.icon}

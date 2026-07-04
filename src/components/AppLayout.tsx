@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router';
 import { Toaster } from 'react-hot-toast';
+
 import Header from './Header';
 
 export default function AppLayout() {
