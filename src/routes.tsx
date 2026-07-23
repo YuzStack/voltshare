@@ -1,8 +1,8 @@
 import type { RouteObject } from 'react-router';
 
 import AppLayout from './components/AppLayout';
-import OverviewGrid from './features/dashboard/components/OverviewGrid';
-import FlatDashboard from './features/dashboard/components/FlatDashboard';
+import OverviewGrid from './features/dashboard/overview-dashboard/OverviewGrid';
+import FlatDashboard from './features/dashboard/flat-dashboard/FlatDashboard';
 
 const routes: RouteObject[] = [
   {

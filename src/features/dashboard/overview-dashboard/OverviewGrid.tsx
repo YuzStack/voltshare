@@ -1,6 +1,6 @@
 import { IoRadioOutline } from 'react-icons/io5';
 import { FLAT_NODES, USE_MOCK_HARDWARE } from '../../../config/hardware';
-import FlatOverviewCard from './FlatOverviewCard';
+import FlatOverviewCard from '../overview-dashboard/FlatOverviewCard';
 
 export default function OverviewGrid() {
   return (
