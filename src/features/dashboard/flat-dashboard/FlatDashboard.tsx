@@ -6,16 +6,19 @@ import {
   IoFlashOutline,
   IoWaterOutline,
   IoSpeedometerOutline,
-  IoPulseOutline,
   IoPieChartOutline,
   IoTrendingUpOutline,
   IoAlertCircleOutline,
+  IoCashOutline,
 } from 'react-icons/io5';
 import { useHardwareTelemetry } from '../hooks/useHardwareTelemetry';
 import { FLAT_NODES, USE_MOCK_HARDWARE } from '../../../config/hardware';
+import { useTariff } from '../../../hooks/useTariff';
+import { calculateCost, formatNaira } from '../../../utils/billing';
 
 export default function FlatDashboard() {
   const { id } = useParams<{ id: string }>();
+  const { tariffRate } = useTariff();
 
   const currentFlat = FLAT_NODES.find(f => f.id === id);
   const { data: metrics, isLoading, error } = useHardwareTelemetry(id || '');
@@ -69,6 +72,9 @@ export default function FlatDashboard() {
     );
   }
 
+  // Calculate live billing cost
+  const totalCost = calculateCost(metrics.energy_kwh, tariffRate);
+
   // Handle Power Factor metrics simply
   const pfValue = Math.min(1, Math.max(0, metrics.power_factor));
   const pfPercentage = (pfValue * 100).toFixed(0);
@@ -81,8 +87,24 @@ export default function FlatDashboard() {
     },
   ];
 
-  // Friendly landlord labels instead of engineer terminology
+  // Friendly landlord labels including Real-Time Bill
   const operationalIndexes = [
+    {
+      label: 'Accrued Bill (at ₦' + tariffRate + '/kWh)',
+      value: formatNaira(totalCost),
+      icon: <IoCashOutline className='text-lg text-emerald-600' />,
+      highlight: true,
+    },
+    {
+      label: 'Total Energy Used',
+      value: `${metrics.energy_kwh.toFixed(4)} kWh`,
+      icon: <IoTrendingUpOutline className='text-lg text-emerald-500' />,
+    },
+    {
+      label: 'Live Power Load',
+      value: `${metrics.power.toFixed(1)} W`,
+      icon: <IoFlashOutline className='text-lg text-red-500' />,
+    },
     {
       label: 'Voltage (Line Health)',
       value: `${metrics.voltage.toFixed(1)} V`,
@@ -94,24 +116,9 @@ export default function FlatDashboard() {
       icon: <IoWaterOutline className='text-lg text-blue-500' />,
     },
     {
-      label: 'Live Power Load',
-      value: `${metrics.power.toFixed(1)} W`,
-      icon: <IoFlashOutline className='text-lg text-red-500' />,
-    },
-    {
       label: 'Power Efficiency Rating',
       value: `${metrics.power_factor.toFixed(2)}`,
       icon: <IoPieChartOutline className='text-lg text-purple-500' />,
-    },
-    {
-      label: 'Line Frequency',
-      value: `${metrics.frequency.toFixed(1)} Hz`,
-      icon: <IoPulseOutline className='text-lg text-pink-500' />,
-    },
-    {
-      label: 'Total Energy Used',
-      value: `${metrics.energy_kwh.toFixed(4)} kWh`,
-      icon: <IoTrendingUpOutline className='text-lg text-emerald-500' />,
     },
   ];
 
@@ -227,13 +234,19 @@ export default function FlatDashboard() {
           {operationalIndexes.map((metric, i) => (
             <div
               key={i}
-              className='border-border-subtle bg-surface flex flex-col justify-between rounded-2xl border p-5 shadow-xs transition-all duration-200 hover:shadow-md'
+              className={`border-border-subtle bg-surface flex flex-col justify-between rounded-2xl border p-5 shadow-xs transition-all duration-200 hover:shadow-md ${
+                metric.highlight ? 'border-emerald-200 bg-emerald-50/30' : ''
+              }`}
             >
               <div className='text-text-muted flex items-center gap-2 text-xs font-bold tracking-wider uppercase'>
                 {metric.icon}
                 {metric.label}
               </div>
-              <div className='text-text-main mt-6 font-mono text-2xl font-black tracking-tight'>
+              <div
+                className={`mt-6 font-mono text-2xl font-black tracking-tight ${
+                  metric.highlight ? 'text-brand-success' : 'text-text-main'
+                }`}
+              >
                 {metric.value}
               </div>
             </div>

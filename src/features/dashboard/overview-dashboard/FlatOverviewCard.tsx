@@ -2,6 +2,8 @@ import { useNavigate } from 'react-router';
 import { IoHomeOutline, IoChevronForward } from 'react-icons/io5';
 
 import { useHardwareTelemetry } from '../hooks/useHardwareTelemetry';
+import { useTariff } from '../../../hooks/useTariff';
+import { calculateCost, formatNaira } from '../../../utils/billing';
 
 interface FlatOverviewCardProps {
   node: { id: string; flat_name: string };
@@ -10,6 +12,7 @@ interface FlatOverviewCardProps {
 export default function FlatOverviewCard({ node }: FlatOverviewCardProps) {
   const navigate = useNavigate();
   const { data: metrics, error } = useHardwareTelemetry(node.id);
+  const { tariffRate } = useTariff();
 
   const isOffline = Boolean(error || !metrics);
   const voltage = metrics?.voltage ?? 0;
@@ -17,9 +20,11 @@ export default function FlatOverviewCard({ node }: FlatOverviewCardProps) {
   const power = metrics?.power ?? 0;
   const energyConsumed = metrics?.energy_kwh ?? 0;
 
+  // Calculate live electricity cost in Naira
+  const totalCost = calculateCost(energyConsumed, tariffRate);
+
   return (
     <div
-      // onClick={() => navigate(`/flat/${node.id}`)}
       onClick={() => navigate(isOffline ? '/' : `/flat/${node.id}`)}
       className='group border-border-subtle bg-surface hover:border-brand-primary flex cursor-pointer flex-col justify-between gap-6 rounded-2xl border p-6 shadow-xs transition-all duration-300 hover:shadow-md'
     >
@@ -46,22 +51,33 @@ export default function FlatOverviewCard({ node }: FlatOverviewCardProps) {
           </span>
         </div>
 
-        {/* Landlord-friendly energy stats */}
-        <div className='border-border-subtle grid grid-cols-2 gap-4 border-t border-b py-4 font-sans'>
+        {/* Landlord-friendly energy & billing stats */}
+        <div className='border-border-subtle grid grid-cols-3 gap-3 border-t border-b py-4 font-sans'>
           <div className='space-y-1'>
             <span className='text-text-muted text-[10px] font-bold tracking-wider uppercase'>
-              Current Power Load
+              Live Load
             </span>
-            <p className='text-text-main font-mono text-xl font-black'>
+            <p className='text-text-main font-mono text-lg font-black'>
               {power.toFixed(1)} W
             </p>
           </div>
+
           <div className='space-y-1'>
             <span className='text-text-muted text-[10px] font-bold tracking-wider uppercase'>
-              Total Electricity Used
+              Energy Used
             </span>
-            <p className='text-brand-success font-mono text-xl font-black'>
-              {energyConsumed.toFixed(4)} kWh
+            <p className='text-text-main font-mono text-lg font-black'>
+              {energyConsumed.toFixed(3)}{' '}
+              <span className='text-text-muted text-xs font-normal'>kWh</span>
+            </p>
+          </div>
+
+          <div className='space-y-1'>
+            <span className='text-text-muted text-[10px] font-bold tracking-wider uppercase'>
+              Total Cost
+            </span>
+            <p className='text-brand-success font-mono text-lg font-black'>
+              {formatNaira(totalCost)}
             </p>
           </div>
         </div>

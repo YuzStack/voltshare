@@ -2,8 +2,8 @@ import type { TelemetryLog } from '../types/hardwareTelemetry';
 
 // Keep track of energy accumulation locally in memory so it grows over time
 const energyBaselines: Record<string, number> = {
-  '1': 0.1452,
-  '2': 0.3891,
+  '0': 0.1452,
+  '1': 0.3891,
 };
 
 export function generateMockTelemetry(flatId: string): TelemetryLog {

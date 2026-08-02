@@ -4,7 +4,7 @@ import {
   HARDWARE_ENDPOINTS,
   USE_MOCK_HARDWARE,
 } from '../../../config/hardware';
-import { generateMockTelemetry } from '../../../config/mockTelemetry';
+import { generateMockTelemetry } from '../../../utils/mockTelemetry';
 import type { TelemetryLog } from '../../../types/hardwareTelemetry';
 
 export function useHardwareTelemetry(flatId: string) {

@@ -1,5 +1,10 @@
-import { Link } from 'react-router';
-import { IoFlash, IoRadioOutline, IoAlertCircleOutline } from 'react-icons/io5';
+import { Link, NavLink } from 'react-router';
+import {
+  IoFlash,
+  IoRadioOutline,
+  IoAlertCircleOutline,
+  IoSettingsOutline,
+} from 'react-icons/io5';
 import { USE_MOCK_HARDWARE } from '../config/hardware';
 
 export default function Header() {
@@ -21,18 +26,33 @@ export default function Header() {
           </div>
         </Link>
 
-        {/* Dynamic Connection Status Tag */}
-        {USE_MOCK_HARDWARE ? (
-          <div className='inline-flex animate-pulse items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-600'>
-            <IoAlertCircleOutline className='text-sm' /> Demo Mode (Simulated
-            Data)
-          </div>
-        ) : (
-          <div className='text-brand-success inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold'>
-            <IoRadioOutline className='animate-spin text-sm' /> Connected Live
-            to Meters
-          </div>
-        )}
+        <div className='flex items-center gap-4'>
+          {/* Settings Navigation Link */}
+          <NavLink
+            to='/settings'
+            className={({ isActive }) =>
+              `flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+                isActive
+                  ? 'border-brand-primary text-brand-primary bg-sky-50'
+                  : 'border-border-subtle bg-surface text-text-muted hover:text-text-main hover:bg-bg-app'
+              }`
+            }
+          >
+            <IoSettingsOutline className='text-sm' />
+            Settings
+          </NavLink>
+
+          {/* Dynamic Connection Status Tag */}
+          {USE_MOCK_HARDWARE ? (
+            <div className='inline-flex animate-pulse items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-600'>
+              <IoAlertCircleOutline className='text-sm' /> Demo Mode
+            </div>
+          ) : (
+            <div className='text-brand-success inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold'>
+              <IoRadioOutline className='animate-spin text-sm' /> Connected Live
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );
