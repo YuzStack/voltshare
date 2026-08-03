@@ -1,4 +1,4 @@
-export const ESP32_BASE_URL = 'http://10.79.148.243';
+export const ESP32_BASE_URL = 'http://pzem-monitor.local';
 
 export const HARDWARE_ENDPOINTS = {
   telemetry: `${ESP32_BASE_URL}/data`,
